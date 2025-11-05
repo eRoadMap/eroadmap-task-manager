@@ -1,0 +1,615 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#dc143c">
+    <link rel="manifest" href="manifest.json">
+
+    <title>Eroadmap Digital Solutions - Task Manager</title>
+    <link rel="stylesheet" href="style.css">
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+</head>
+
+<body>
+    <!-- Login Page -->
+    <div id="loginPage" class="page active">
+        <div class="login-container">
+            <div class="logo">
+                <h1>Eroadmap Digital Solutions</h1>
+                <p>Task Management System</p>
+            </div>
+            <form id="loginForm">
+                <div class="form-group">
+                    <label for="loginUserId">User ID</label>
+                    <input type="text" id="loginUserId" required>
+                </div>
+                <div class="form-group">
+                    <label for="loginPassword">Password</label>
+                    <input type="password" id="loginPassword" required>
+                </div>
+                <button type="submit" class="btn btn-primary">Login</button>
+                <p id="loginError" class="error-message"></p>
+            </form>
+        </div>
+    </div>
+
+    <!-- Dashboard Page -->
+    <div id="dashboardPage" class="page">
+        <!-- Sidebar -->
+        <div id="sidebar" class="sidebar">
+            <div class="sidebar-header">
+                <h3>Menu</h3>
+                <span class="close-sidebar">&times;</span>
+            </div>
+            <button class="sidebar-item" data-section="usermanagement" id="userManagementNav">User Management</button>
+            <button class="sidebar-item active" data-section="checklist">Checklist</button>
+            <button class="sidebar-item" data-section="pending">Pending Tasks</button>
+            <button class="sidebar-item" data-section="completed">Completed Tasks</button>
+            <button class="sidebar-item" data-section="taskprint">Task Print</button>
+            <button class="sidebar-item" data-section="performance">Performance</button>
+        </div>
+
+        <!-- Overlay -->
+        <div id="sidebarOverlay" class="sidebar-overlay"></div>
+
+        <header class="header">
+            <div class="header-content">
+                <div class="header-left">
+                    <button id="hamburgerBtn" class="hamburger-btn">
+                        <span></span>
+                        <span></span>
+                        <span></span>
+                    </button>
+                    <h2>Eroadmap Digital Solutions</h2>
+                </div>
+                <div class="user-info">
+                    <span id="currentUserName"></span>
+                    <button id="logoutBtn" class="btn btn-secondary">Logout</button>
+                </div>
+            </div>
+        </header>
+
+        <!-- User Management Section -->
+        <div id="usermanagementSection" class="section">
+            <div class="section-header">
+                <h3>User Management</h3>
+                <button id="addOrganizationBtn" class="btn btn-primary">Add Organization</button>
+            </div>
+
+            <div class="tasks-container">
+                <div id="organizationsTable"></div>
+            </div>
+        </div>
+
+        <!-- Checklist Section -->
+        <div id="checklistSection" class="section">
+            <div class="top-controls">
+                <div class="tabs">
+                    <button class="tab-btn active" data-type="Critical">Critical</button>
+                    <button class="tab-btn" data-type="Important">Important</button>
+                    <button class="tab-btn" data-type="Non Important">Not Important</button>
+                </div>
+                <button id="assignTaskBtn" class="btn btn-primary">Assign Task</button>
+            </div>
+
+            <!-- Filters for Active Tasks -->
+            <div class="filters" id="activeFilters">
+                <div class="form-group" id="activeOrgFilterGroup">
+                    <label for="activeFilterOrg">Organization</label>
+                    <select id="activeFilterOrg">
+                        <option value="">All Organizations</option>
+                    </select>
+                </div>
+                <div class="form-group" id="activeEmployeeFilterGroup">
+                    <label for="activeFilterEmployee">Employee</label>
+                    <select id="activeFilterEmployee">
+                        <option value="">All Employees</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label for="activeFilterDateFrom">From Date</label>
+                    <input type="date" id="activeFilterDateFrom">
+                </div>
+                <div class="form-group">
+                    <label for="activeFilterDateTo">To Date</label>
+                    <input type="date" id="activeFilterDateTo">
+                </div>
+                <div class="form-group">
+                    <label for="activeFilterType">Type</label>
+                    <select id="activeFilterType">
+                        <option value="">All Types</option>
+                        <option value="Critical">Critical</option>
+                        <option value="Important">Important</option>
+                        <option value="Non Important">Not Important</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label for="activeFilterFrequency">Frequency</label>
+                    <select id="activeFilterFrequency">
+                        <option value="">All Frequencies</option>
+                        <option value="D">Daily</option>
+                        <option value="W">Weekly</option>
+                        <option value="M">Monthly</option>
+                        <option value="Q">Quarterly</option>
+                        <option value="Y">Yearly</option>
+                    </select>
+                </div>
+                <button id="applyActiveFiltersBtn" class="btn btn-primary">Apply Filters</button>
+            </div>
+
+            <!-- New Bulk Remove Button for Super Admin -->
+            <div id="adminBulkActions" style="display: none; margin-bottom: 15px;">
+                <button id="removeSelectedTasksBtn" class="btn btn-danger btn-icon" title="Remove Selected Tasks"
+                    style="display: none;">
+                    🗑️
+                </button>
+            </div>
+
+            <div class="tasks-container">
+                <div id="tasksTable"></div>
+            </div>
+        </div>
+
+        <!-- Pending Tasks Section (New) -->
+        <div id="pendingSection" class="section">
+            <div class="section-header">
+                <h3>Pending Tasks</h3>
+            </div>
+
+            <!-- Filters for Pending Tasks (Same as Completed) -->
+            <div class="filters" id="pendingFilters">
+                <div class="form-group" id="pendingOrgFilterGroup">
+                    <label for="pendingFilterOrg">Organization</label>
+                    <select id="pendingFilterOrg">
+                        <option value="">All Organizations</option>
+                    </select>
+                </div>
+                <div class="form-group" id="pendingEmployeeFilterGroup">
+                    <label for="pendingFilterEmployee">Employee</label>
+                    <select id="pendingFilterEmployee">
+                        <option value="">All Employees</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label for="pendingFilterDateFrom">From Date</label>
+                    <input type="date" id="pendingFilterDateFrom">
+                </div>
+                <div class="form-group">
+                    <label for="pendingFilterDateTo">To Date</label>
+                    <input type="date" id="pendingFilterDateTo">
+                </div>
+                <div class="form-group">
+                    <label for="pendingFilterType">Type</label>
+                    <select id="pendingFilterType">
+                        <option value="">All Types</option>
+                        <option value="Critical">Critical</option>
+                        <option value="Important">Important</option>
+                        <option value="Non Important">Not Important</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label for="pendingFilterFrequency">Frequency</label>
+                    <select id="pendingFilterFrequency">
+                        <option value="">All Frequencies</option>
+                        <option value="D">Daily</option>
+                        <option value="W">Weekly</option>
+                        <option value="M">Monthly</option>
+                        <option value="Q">Quarterly</option>
+                        <option value="Y">Yearly</option>
+                    </select>
+                </div>
+                <button id="applyPendingFiltersBtn" class="btn btn-primary">Apply Filters</button>
+            </div>
+
+            <div class="tasks-container">
+                <div id="pendingTasksTable"></div>
+            </div>
+        </div>
+
+
+        <!-- Completed Tasks Section -->
+        <div id="completedSection" class="section">
+            <div class="section-header">
+                <h3>Completed Tasks</h3>
+            </div>
+
+            <div class="filters" id="completedFilters">
+                <div class="form-group" id="completedOrgFilterGroup">
+                    <label for="completedFilterOrg">Organization</label>
+                    <select id="completedFilterOrg">
+                        <option value="">All Organizations</option>
+                    </select>
+                </div>
+                <div class="form-group" id="completedEmployeeFilterGroup">
+                    <label for="filterEmployee">Employee</label>
+                    <select id="filterEmployee">
+                        <option value="">All Employees</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label for="filterDateFrom">From Date</label>
+                    <input type="date" id="filterDateFrom">
+                </div>
+                <div class="form-group">
+                    <label for="filterDateTo">To Date</label>
+                    <input type="date" id="filterDateTo">
+                </div>
+                <div class="form-group">
+                    <label for="filterType">Type</label>
+                    <select id="filterType">
+                        <option value="">All Types</option>
+                        <option value="Critical">Critical</option>
+                        <option value="Important">Important</option>
+                        <option value="Non Important">Not Important</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label for="filterFrequency">Frequency</label>
+                    <select id="filterFrequency">
+                        <option value="">All Frequencies</option>
+                        <option value="D">Daily</option>
+                        <option value="W">Weekly</option>
+                        <option value="M">Monthly</option>
+                        <option value="Q">Quarterly</option>
+                        <option value="Y">Yearly</option>
+                    </select>
+                </div>
+                <button id="applyFiltersBtn" class="btn btn-primary">Apply Filters</button>
+            </div>
+
+            <div class="tasks-container">
+                <div id="completedTasksTable"></div>
+            </div>
+        </div>
+
+        <!-- Task Print Section -->
+        <div id="taskprintSection" class="section">
+            <div class="section-header">
+                <h3>Task Print</h3>
+                <button id="downloadTasksBtn" class="btn btn-primary" style="margin-left: auto;">Download
+                    Report</button>
+            </div>
+
+            <div class="filters" id="printFilters">
+                <div class="form-group" id="printOrgFilterGroup">
+                    <label for="printFilterOrg">Organization</label>
+                    <select id="printFilterOrg">
+                        <option value="">All Organizations</option>
+                    </select>
+                </div>
+                <div class="form-group" id="printEmployeeFilterGroup">
+                    <label for="printFilterEmployee">Employee</label>
+                    <select id="printFilterEmployee">
+                        <option value="">All Employees</option>
+                    </select>
+                </div>
+                <div class="form-group" id="printFrequencyFilterGroup">
+                    <label for="printFilterFrequency">Frequency</label>
+                    <select id="printFilterFrequency">
+                        <option value="">All Frequencies</option>
+                        <option value="D">Daily</option>
+                        <option value="W">Weekly</option>
+                        <option value="M">Monthly</option>
+                        <option value="Q">Quarterly</option>
+                        <option value="Y">Yearly</option>
+                    </select>
+                </div>
+                <button id="applyPrintFiltersBtn" class="btn btn-primary">Apply Filters</button>
+            </div>
+
+            <div class="tasks-container">
+                <div id="printTasksTable"></div>
+            </div>
+        </div>
+
+        <!-- Performance Section -->
+        <div id="performanceSection" class="section">
+            <div class="section-header">
+                <h3>Performance Report</h3>
+            </div>
+
+            <div class="filters" id="perfFilters">
+                <div class="form-group" id="perfOrgFilterGroup">
+                    <label for="perfFilterOrg">Organization</label>
+                    <select id="perfFilterOrg">
+                        <option value="">All Organizations</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label for="perfDateFrom">From Date</label>
+                    <input type="date" id="perfDateFrom" required>
+                </div>
+                <div class="form-group">
+                    <label for="perfDateTo">To Date</label>
+                    <input type="date" id="perfDateTo" required>
+                </div>
+                <button id="generateReportBtn" class="btn btn-primary">Generate Report</button>
+            </div>
+
+            <div class="tasks-container">
+                <div id="performanceTable"></div>
+                <div id="performanceChartContainer" style="display: none;">
+                    <canvas id="performanceChart"></canvas>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Add Organization Modal -->
+    <div id="addOrganizationModal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3>Add New Organization</h3>
+                <span class="close">&times;</span>
+            </div>
+            <form id="addOrganizationForm">
+                <div class="form-group">
+                    <label for="orgName">Organization Name *</label>
+                    <input type="text" id="orgName" required>
+                </div>
+
+                <div class="form-section">
+                    <h4>Owners (Max 3)</h4>
+                    <div id="ownersContainer">
+                        <div class="user-entry-inline">
+                            <input type="text" class="ownerName" placeholder="Owner Name *" required>
+                            <input type="text" class="ownerUserId" placeholder="User ID *" required>
+                            <input type="password" class="ownerPassword" placeholder="Password *" required>
+                        </div>
+                    </div>
+                    <button type="button" id="addOwnerBtn" class="btn btn-secondary">Add Owner</button>
+                </div>
+
+                <div class="form-section">
+                    <h4>Staff</h4>
+                    <div id="staffContainer">
+                        <div class="user-entry-inline">
+                            <input type="text" class="staffName" placeholder="Staff Name *" required>
+                            <input type="text" class="staffUserId" placeholder="User ID *" required>
+                            <input type="password" class="staffPassword" placeholder="Password *" required>
+                        </div>
+                    </div>
+                    <button type="button" id="addStaffBtn" class="btn btn-secondary">Add Staff</button>
+                </div>
+
+                <button type="submit" class="btn btn-primary" style="margin-top: 20px;">Submit Organization</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Edit User Modal -->
+    <div id="editUserModal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3>Edit User</h3>
+                <span class="close">&times;</span>
+            </div>
+            <form id="editUserForm">
+                <input type="hidden" id="editUserId">
+                <input type="hidden" id="editOrgId">
+                <div class="form-group">
+                    <label for="editUserName">Name *</label>
+                    <input type="text" id="editUserName" required>
+                </div>
+                <div class="form-group">
+                    <label for="editUserIdDisplay">User ID</label>
+                    <input type="text" id="editUserIdDisplay" readonly>
+                </div>
+                <div class="form-group">
+                    <label for="editUserPasswordDisplay">Password</label>
+                    <input type="text" id="editUserPasswordDisplay" readonly>
+                </div>
+                <button type="submit" class="btn btn-primary">Update User</button>
+            </form>
+        </div>
+    </div>
+
+
+    <!-- Assign Task Modal -->
+    <div id="assignTaskModal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3>Assign Task</h3>
+                <span class="close">&times;</span>
+            </div>
+
+            <div class="tab-container">
+                <div id="singleTaskTab" class="task-tab active">Single Task</div>
+                <div id="bulkTaskTab" class="task-tab">Bulk Upload</div>
+            </div>
+
+            <!-- Single Task Container -->
+            <div id="singleTaskContainer" class="task-form-container">
+                <form id="assignTaskForm" class="single-task-grid">
+                    <!-- Row 1: Org & Employee -->
+                    <div class="form-group">
+                        <label for="taskOrg">Organization <span class="required">*</span></label>
+                        <select id="taskOrg" required>
+                            <option value="">Select Organization</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label for="personName">Employee Name <span class="required">*</span></label>
+                        <select id="personName" required>
+                            <option value="">Select Employee</option>
+                        </select>
+                    </div>
+                    <!-- Row 2: Frequency & Task Name -->
+                    <div class="form-group">
+                        <label for="taskFreq">Task Frequency <span class="required">*</span></label>
+                        <select id="taskFreq" required>
+                            <option value="">Select Frequency</option>
+                            <option value="D">Daily</option>
+                            <option value="W">Weekly</option>
+                            <option value="M">Monthly</option>
+                            <option value="Q">Quarterly</option>
+                            <option value="Y">Yearly</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label for="taskName">Task Name <span class="required">*</span></label>
+                        <input type="text" id="taskName" required>
+                    </div>
+                    <!-- Row 3: Type & Proof Required -->
+                    <div class="form-group">
+                        <label for="taskType">Type <span class="required">*</span></label>
+                        <select id="taskType" required>
+                            <option value="">Select Type</option>
+                            <option value="Critical">Critical</option>
+                            <option value="Important">Important</option>
+                            <option value="Non Important">Not Important</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label for="proofRequired">Proof Required</label>
+                        <select id="proofRequired">
+                            <option value="No">No</option>
+                            <option value="Yes">Yes</option>
+                        </select>
+                    </div>
+                    <!-- Frequency specific fields - controlled by JS -->
+                    <div id="freqDateGroup" class="form-group freq-field wide-field">
+                        <label id="freqDateLabel">Start Date <span class="required">*</span></label>
+                        <input type="date" id="freqDate">
+                    </div>
+                    <div id="freqMonthDateGroup" class="form-group freq-field wide-field">
+                        <label>Select Date of Month <span class="required">*</span></label>
+                        <select id="freqMonthDate">
+                            <option value="">Select Date</option>
+                            <!-- Populated via JavaScript -->
+                        </select>
+                    </div>
+                    <div id="freqWeekDayGroup" class="form-group freq-field wide-field">
+                        <label>Select Day of Week <span class="required">*</span></label>
+                        <select id="freqWeekDay">
+                            <option value="">Select Day</option>
+                            <option value="0">Sunday</option>
+                            <option value="1">Monday</option>
+                            <option value="2">Tuesday</option>
+                            <option value="3">Wednesday</option>
+                            <option value="4">Thursday</option>
+                            <option value="5">Friday</option>
+                            <option value="6">Saturday</option>
+                        </select>
+                    </div>
+                    <div id="uptoDateGroup" class="form-group freq-field wide-field">
+                        <label>Up to Which Date <span class="required">*</span></label>
+                        <input type="date" id="uptoDate" required>
+                    </div>
+                    <div id="uptoDateTimeInputGroup" class="form-group freq-field wide-field">
+                        <label>Deadline (Date & Time) <span class="required">*</span></label>
+                        <input type="datetime-local" id="uptoDateTime">
+                    </div>
+                    <div style="text-align: center; margin-top: 20px; grid-column: 1 / -1;">
+                        <button type="submit" class="btn btn-primary">Submit Task</button>
+                    </div>
+                </form>
+            </div>
+
+            <!-- Bulk Task Container -->
+            <div id="bulkTaskContainer" class="task-form-container">
+                <form id="bulkAssignTaskForm">
+                    <div class="bulk-upload-controls">
+                        <div>
+                            <label for="bulkExcelUpload">Upload tasks via Excel/CSV (Optional):</label>
+                            <input type="file" id="bulkExcelUpload" accept=".xlsx, .xls, .csv">
+                        </div>
+                        <p style="font-size: 0.9em; margin: 0; color: #555;">File format: **Task Name, Frequency, Type,
+                            Proof Required, Start Date, Upto which date**</p>
+                    </div>
+
+                    <div class="single-task-grid" style="padding: 0 0 20px 0;">
+                        <div class="form-group">
+                            <label for="bulkTaskOrg">Organization <span class="required">*</span></label>
+                            <select id="bulkTaskOrg" required>
+                                <option value="">Select Organization</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label for="bulkPersonName">Employee Name <span class="required">*</span></label>
+                            <select id="bulkPersonName" required>
+                                <option value="">Select Employee</option>
+                            </select>
+                        </div>
+                    </div>
+                    <!-- Bulk Task Table -->
+                    <div class="tasks-container"
+                        style="max-height: 40vh; overflow-y: auto; border: 1px solid #ddd; border-radius: 4px;">
+                        <table class="bulk-tasks-table" id="bulkTasksTable">
+                            <thead>
+                                <tr>
+                                    <th style="width: 25%;">Task Name</th>
+                                    <th style="width: 15%;">Frequency</th>
+                                    <th style="width: 15%;">Type</th>
+                                    <th style="width: 15%;">Proof Required</th>
+                                    <th style="width: 20%;">Frequency Details</th>
+                                    <th style="width: 10%;">Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody id="bulkTaskRows">
+                                <!-- Task rows will be generated here by JS -->
+                            </tbody>
+                        </table>
+                    </div>
+                    <div style="text-align: right; margin-top: 15px;">
+                        <button type="button" id="addTaskRowBtn" class="add-task-btn">+ Add Task</button>
+                    </div>
+                    <div style="text-align: center; margin-top: 20px;">
+                        <button type="submit" class="btn btn-primary">Submit All Tasks</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- Proof Upload Modal -->
+    <div id="proofUploadModal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3>Upload Proof</h3>
+                <span class="close">&times;</span>
+            </div>
+            <form id="proofUploadForm">
+                <div class="form-group">
+                    <label for="proofPhoto">Upload Photo *</label>
+                    <input type="file" id="proofPhoto" accept="image/*" required>
+                </div>
+                <div id="proofPreview"></div>
+                <input type="hidden" id="proofTaskId">
+                <button type="submit" class="btn btn-primary">Upload & Mark Done</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- View Proof Modal -->
+    <div id="viewProofModal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3>View Proof</h3>
+                <span class="close">&times;</span>
+            </div>
+            <div id="viewProofContent"></div>
+        </div>
+    </div>
+
+    <!-- Not Done Tasks Modal -->
+    <div id="notDoneModal" class="modal">
+        <div class="modal-content" style="max-width: 1000px;">
+            <div class="modal-header">
+                <h3>Tasks Not Done</h3>
+                <span class="close">&times;</span>
+            </div>
+            <div style="padding: 20px; max-height: 70vh; overflow-y: auto;">
+                <div id="notDoneTasksTable"></div>
+            </div>
+        </div>
+    </div>
+
+    <script src="script.js"></script>
+</body>
+
+</html>
